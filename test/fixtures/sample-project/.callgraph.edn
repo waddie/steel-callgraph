@@ -1,0 +1,2 @@
+{:callback-prefixes ["on-event"]
+ :out "graph.html"}

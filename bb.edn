@@ -1,0 +1,32 @@
+{:paths ["src" "test"]
+ :tasks {callgraph
+         {:doc
+          "Extract a call graph. Usage: bb callgraph [project-dir] [options]"
+          :requires ([callgraph.main :as m])
+          :task (apply m/-main *command-line-args*)}
+         test {:doc      "Run the test suite"
+               :requires ([clojure.test :as t]
+                          [clojure.string :as str]
+                          [clojure.java.io :as io])
+               :task     (let [nses    '[callgraph.reader-test
+                                         callgraph.collect-test
+                                         callgraph.walk-test
+                                         callgraph.graph-test
+                                         callgraph.project-test]
+                               ;; Skip a namespace only when its file does
+                               ;; not exist yet, so that a namespace which
+                               ;; fails to compile is a loud error rather
+                               ;; than a silently green skip.
+                               exists? (fn [n]
+                                         (-> (str n)
+                                             (str/replace "." "/")
+                                             (str/replace "-" "_")
+                                             (str ".clj")
+                                             io/resource
+                                             some?))
+                               present (filterv exists? nses)]
+                           (doseq [n present]
+                             (require n))
+                           (let [{:keys [fail error]} (apply t/run-tests
+                                                             present)]
+                             (System/exit (if (pos? (+ fail error)) 1 0))))}}}
